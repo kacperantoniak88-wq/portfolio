@@ -135,7 +135,9 @@ function Hero() {
   const hero = useRef<HTMLElement>(null);
 
   const [pause, setPause] = useState(
-    () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+    () =>
+      typeof matchMedia !== "undefined" &&
+      matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
   useEffect(() => {
     const el = hero.current;
@@ -176,8 +178,8 @@ function Hero() {
             </span>
           </h1>
           <p>
-            Mam 18 lat i od czterech lat montuję filmy. Składam vlogi dla
-            OGLIFE, montuję rolki i zajmuję się color gradingiem dla
+            Jestem montażystą wideo. Montuję vlogi na YouTube dla OGLIFE, tworzę
+            rolki na Instagram i TikTok oraz zajmuję się color gradingiem dla
             FishYourKicks.
           </p>
           <div className="actions">
@@ -548,7 +550,9 @@ function Contact({ full }: { full: boolean }) {
   );
 }
 function App() {
-  const [route, go] = useState(location.hash.slice(1)),
+  const [route, go] = useState(
+      typeof location === "undefined" ? "" : location.hash.slice(1),
+    ),
     [light, toggle] = useState(() => {
       try {
         return localStorage.getItem("theme") === "light";
@@ -672,4 +676,6 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+export default App;
+if (typeof document !== "undefined")
+  createRoot(document.getElementById("root")!).render(<App />);
