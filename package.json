@@ -5,7 +5,8 @@
   "scripts": {
     "build": "tsc --noEmit && node build.mjs",
     "watch": "node --watch-path=App.tsx --watch-path=style.css build.mjs",
-    "test": "tsc --noEmit"
+    "test": "tsc --noEmit",
+    "check": "node check.mjs"
   },
   "keywords": [],
   "author": "",

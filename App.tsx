@@ -1,63 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 declare const media: Record<string, string>;
-type Platform = "YouTube" | "Instagram" | "TikTok";
-type Film = {
-  id: string;
-  name: string;
-  title: string;
-  platform: Platform;
-  url: string;
-};
-const yt = (id: string, title: string): Film => ({
-  id,
-  title,
-  name: "OGLIFE",
-  platform: "YouTube",
-  url: "https://www.youtube.com/watch?v=" + id,
-});
-const ig = (id: string, name: string, title: string): Film => ({
-  id,
-  title,
-  name,
-  platform: "Instagram",
-  url: "https://www.instagram.com/reel/" + id + "/",
-});
-const tt = (id: string, name: string, title: string): Film => ({
-  id,
-  title,
-  name,
-  platform: "TikTok",
-  url:
-    id === "mateusz"
-      ? "https://www.tiktok.com/@mateusz.flis_/video/7637496906414837025"
-      : "https://vm.tiktok.com/" + id + "/",
-});
-const flis = "Mateusz Flis",
-  watch = "Exotico Watches";
-const fyk = "FishYourKicks",
-  ete = "ETE";
-const films = [
-  ig("DgfFYCGMOrN", fyk, "Chanel La Habana 2017"),
-  ig("DgmpAw7Iz5w", ete, "Wnętrza restauracji"),
-  ig("DZ0TND3JEYP", watch, "Rolex Day-Date w różowym złocie"),
-  ig("Dg2V06PoFQe", fyk, "7 pomysłów na prezent"),
-  ig("Dd1ZW20tlXX", watch, "Cartier Panthère"),
-  ig("DgCnjw1Myca", ete, "W Pałacu Zamoyskich"),
-  ig("DguaueBM1wB", fyk, "Louis Vuitton, Chanel i Hermès"),
-  yt("nPHcGcqoqgk", "Nasz typowy dzień z życia w Dubaju V2"),
-  yt("kdsdKUxBbB4", "Kupiłem mu Lamborghini na urodziny!"),
-  yt("VC2bD6Ual10", "Kradniemy ludziom pieniądze – prank Apple Pay"),
-  ig("DWGotqRsOQg", "FishYourKicks", "Air Jordan 5"),
-  ig("DSXuJF4DOBK", watch, "Rolex Daytona"),
-  tt("ZNRuseRR3", "OGLIFE × SketchNight", "Współpraca twórców"),
-  ig("DZAPT9FtV8P", flis, "Trzy ćwiczenia na biceps"),
-  ig("DR-jpk2jDRC", watch, "Rolex Day-Date 40"),
-  tt("ZNRusFajp", "Michał Zając", "Jogurty białkowe"),
-  ig("DUYXS5vDbAn", flis, "Omlet à la Ferrero Rocher"),
-  tt("mateusz", flis, "Błędy na treningu"),
-  ig("DUdV2vYjE5F", flis, "Dzień jedzenia"),
-];
+import {
+  films,
+  type Film,
+  projects,
+  type Project,
+  stillAlt,
+  projectFor,
+  projectFilms,
+} from "./Works";
+import { Grading } from "./Grading";
 const services = [
   [
     "Color grading",
@@ -79,10 +32,16 @@ const services = [
     "Pokazuję produkt w użyciu i z bliska. Łączę detale, animowane opisy i dźwięk w krótką reklamę dopasowaną do Twojej marki.",
     "DR-jpk2jDRC",
   ],
+  [
+    "Motion design",
+    "Animuję napisy, mapy i elementy interfejsu w After Effects. Łączę je z nagraniami w krótkich reklamach.",
+    "",
+  ],
 ];
 const nav = [
   ["portfolio", "Portfolio"],
   ["uslugi", "Usługi"],
+  ["color-grading", "Color grading"],
   ["o-mnie", "O mnie"],
   ["wycena", "Wycena"],
 ];
@@ -117,7 +76,7 @@ function Icon({ name = "arrow" }: { name?: string }) {
   );
 }
 function Counter({ n }: { n: number }) {
-  const [x, set] = useState(0);
+  const [x, set] = useState(typeof window === "undefined" ? n : 0);
   useEffect(() => {
     const start = performance.now();
     let id = 0;
@@ -164,7 +123,7 @@ function Hero() {
         <img
           className="studio"
           src={media.premiere}
-          alt="Oś czasu w Adobe Premiere Pro"
+          alt="Stanowisko montażowe z otwartym projektem w Adobe Premiere Pro"
         />
         <div className="wash" />
         <div className="wrap intro">
@@ -178,15 +137,20 @@ function Hero() {
             </span>
           </h1>
           <p>
-            Jestem montażystą wideo. Montuję vlogi na YouTube dla OGLIFE, tworzę
-            rolki na Instagram i TikTok oraz zajmuję się color gradingiem dla
-            FishYourKicks.
+            Montuję vlogi na YouTube dla{" "}
+            <a href="/realizacje/montaz-wideo-og-life/">OGLIFE</a> i rolki
+            produktowe dla{" "}
+            <a href="/realizacje/montaz-wideo-fish-your-kicks/">
+              FishYourKicks
+            </a>
+            . W wybranych klipach dla FYK odpowiadam też za{" "}
+            <a href="/color-grading/">color grading</a>.
           </p>
           <div className="actions">
             <a className="primary" href="#prace">
               <Icon name="play" /> Zobacz filmy
             </a>
-            <a className="secondary" href="#wycena">
+            <a className="secondary" href="/wycena/">
               Wyceń projekt <Icon name="up" />
             </a>
           </div>
@@ -257,16 +221,26 @@ function Gallery({ all }: { all: boolean }) {
   }, [selected]);
   function card(f: Film) {
     return (
-      <button key={f.id} className="film" onClick={() => select(f)}>
+      <a
+        key={f.id}
+        href={f.url}
+        className="film"
+        onClick={(e) => {
+          if (!e.metaKey && !e.ctrlKey && !e.shiftKey) {
+            e.preventDefault();
+            select(f);
+          }
+        }}
+      >
         <span className="poster">
-          <img loading="lazy" src={media[f.id]} alt="" />
+          <img loading="lazy" src={media[f.id]} alt={stillAlt(f)} />
           <span className="play">
             <Icon name="play" />
           </span>
         </span>
         <strong>{f.name}</strong>
         <small>{f.title}</small>
-      </button>
+      </a>
     );
   }
   const long = available.filter((f) => f.platform === "YouTube"),
@@ -284,16 +258,32 @@ function Gallery({ all }: { all: boolean }) {
     <section id="prace" className="wrap block">
       <div className="eyebrow">01 / Portfolio</div>
       <div className="heading">
-        <h2>
-          {all ? "Wszystkie filmy" : "Wybrane realizacje"}
-          <i>.</i>
-        </h2>
+        {all ? (
+          <h1>
+            Portfolio wideo<i>.</i>
+          </h1>
+        ) : (
+          <h2>
+            {all ? "Wszystkie filmy" : "Wybrane realizacje"}
+            <i>.</i>
+          </h2>
+        )}
         {!all && (
-          <a href="#portfolio">
+          <a href="/portfolio/">
             Całe portfolio <Icon name="up" />
           </a>
         )}
       </div>
+      {all && (
+        <div className="stories">
+          <b>O współpracach</b>
+          {projects.map((p) => (
+            <a key={p.slug} href={"/" + p.slug + "/"}>
+              {p.brand} ↗
+            </a>
+          ))}
+        </div>
+      )}
       <div className="filters">
         {["Wszystkie", "YouTube", "Instagram", "TikTok"].map((v) => (
           <button
@@ -366,13 +356,21 @@ function Gallery({ all }: { all: boolean }) {
               />
             ) : (
               <a className="cover" href={selected.url} {...external}>
-                <img src={media[selected.id]} alt={selected.title} />
+                <img src={media[selected.id]} alt={stillAlt(selected)} />
                 <span className="play">
                   <Icon name="play" />
                 </span>
               </a>
             )}
             <p>{selected.title}</p>
+            {projectFor(selected) && (
+              <a
+                className="storyLink dialogStory"
+                href={"/" + projectFor(selected)!.slug + "/"}
+              >
+                O współpracy z {selected.name} <Icon name="up" />
+              </a>
+            )}
             <div className="heading">
               <button
                 className="round back"
@@ -402,9 +400,15 @@ function Services() {
   return (
     <section className="wrap block">
       <div className="eyebrow">02 / Usługi</div>
-      <h2>
-        W czym mogę pomóc<i>?</i>
-      </h2>
+      {pageSlug === "uslugi" ? (
+        <h1>
+          Usługi montażu wideo<i>.</i>
+        </h1>
+      ) : (
+        <h2>
+          W czym mogę pomóc<i>?</i>
+        </h2>
+      )}
       {services.map(([title, text, id], i) => (
         <details key={title} open={i === 0}>
           <summary>
@@ -414,9 +418,14 @@ function Services() {
           </summary>
           <div className="detail">
             <p>{text}</p>
-            <a href={films.find((f) => f.id === id)!.url} {...external}>
-              Obejrzyj przykład <Icon name="up" />
+            <a href={"/" + slugs[i] + "/"}>
+              Więcej o usłudze <Icon name="up" />
             </a>
+            {id && (
+              <a href={films.find((f) => f.id === id)!.url} {...external}>
+                Obejrzyj przykład <Icon name="up" />
+              </a>
+            )}
           </div>
         </details>
       ))}
@@ -426,10 +435,19 @@ function Services() {
 function About() {
   return (
     <section className="wrap block about">
-      <img src={media.timeline} alt="Oś czasu w programie do montażu" />
+      <img
+        src={media.timeline}
+        alt="Kolorowe ścieżki wideo i audio na osi czasu montażu"
+      />
       <div>
         <div className="eyebrow">03 / O mnie</div>
-        <h2>Cześć, tu Kacper</h2>
+        {pageSlug === "o-mnie" ? (
+          <h1>
+            Kacper Antoniak<i>.</i>
+          </h1>
+        ) : (
+          <h2>Cześć, tu Kacper</h2>
+        )}
         <p>
           Mam 18 lat i cztery lata doświadczenia w montażu. Od marca 2025
           montuję vlogi dla OGLIFE. W dłuższych odcinkach najbardziej lubię
@@ -437,11 +455,11 @@ function About() {
           historia.
         </p>
         <p>
-          Przy rolkach dla Exotico Watches i FishYourKicks pracuję nad detalami.
-          Dobieram zbliżenia, rytm i dźwięk tak, żeby w kilkanaście sekund
-          pokazać, co wyróżnia produkt.
+          Dla Exotico Watches i FishYourKicks montuję rolki produktowe. Dobieram
+          zbliżenia, rytm i dźwięk tak, żeby w kilkanaście sekund pokazać, co
+          wyróżnia produkt.
         </p>
-        <a href="#portfolio">
+        <a href="/portfolio/">
           Zobacz projekty <Icon name="up" />
         </a>
       </div>
@@ -450,41 +468,114 @@ function About() {
 }
 function Clients() {
   return (
-    <section className="wrap block cases">
+    <section className="wrap block clients">
       <div className="eyebrow">04 / Współprace</div>
-      <h2>Praca dla marek</h2>
-      {[
-        [
-          fyk,
-          "Montaż i color grading",
-          "Przy klipach FishYourKicks odpowiadałem też za kolor. W ujęciach butów i torebek szczególnie pilnuję odcienia materiału i detali w ciemnych partiach obrazu.",
-          "DgfFYCGMOrN",
-        ],
-        [
-          watch,
-          "Montaż rolek produktowych",
-          "Łączę ujęcia całego zegarka ze zbliżeniami na tarczę, kopertę i bransoletę. Przy detalach zostawiam więcej czasu na obejrzenie produktu.",
-          "DZ0TND3JEYP",
-        ],
-      ].map(([brand, role, copy, id]) => (
-        <article key={brand}>
-          <img loading="lazy" src={media[id]} alt={brand} />
-          <div>
-            <h3>{brand}</h3>
-            <strong>{role}</strong>
-            <p>{copy}</p>
-            <a href={films.find((f) => f.id === id)!.url} {...external}>
-              Zobacz rolkę <Icon name="up" />
+      <h2>
+        Praca dla marek<i>.</i>
+      </h2>
+      <div className="brandGrid">
+        {projects.map((p) => {
+          const pic = projectFilms(p)[0];
+          return (
+            <article key={p.slug}>
+              <a className="clientImage" href={"/" + p.slug + "/"}>
+                <img loading="lazy" src={media[pic.id]} alt={stillAlt(pic)} />
+              </a>
+              <div>
+                <h3>
+                  <a href={"/" + p.slug + "/"}>{p.brand}</a>
+                </h3>
+                <p>{p.summary}</p>
+                <a className="storyLink" href={"/" + p.slug + "/"}>
+                  O współpracy <Icon name="up" />
+                </a>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function CasePage({ project: p }: { project: Project }) {
+  const [cover, ...others] = projectFilms(p);
+  const wide = cover.platform === "YouTube";
+  const next = projects[(projects.indexOf(p) + 1) % projects.length];
+  return (
+    <article className="wrap block project">
+      <div className={"projectHero" + (wide ? " landscape" : "")}>
+        <div>
+          <a className="eyebrow" href="/portfolio/">
+            ← Portfolio
+          </a>
+          <h1>
+            {p.brand}
+            <i>.</i> <small>{p.role} · Kacper Antoniak</small>
+          </h1>
+          <p>{p.intro}</p>
+          <div className="actions">
+            <a className="primary" href={cover.url} {...external}>
+              <Icon name="play" /> Obejrzyj film
+            </a>
+            <a className="secondary" href="/wycena/">
+              Wyceń projekt <Icon name="up" />
             </a>
           </div>
-        </article>
-      ))}
-    </section>
+        </div>
+        <a href={cover.url} {...external} className="featureClip">
+          <img src={media[cover.id]} alt={stillAlt(cover)} />
+          <span className="clipLabel">{cover.platform} ↗</span>
+          <span className="play">
+            <Icon name="play" />
+          </span>
+          <strong>{cover.title}</strong>
+        </a>
+      </div>
+      <div className="process">
+        <h2>{p.focus}</h2>
+        <div>
+          <p>{p.process}</p>
+          <div className="workLinks">
+            <a href={"/" + p.service + "/"}>{p.link} ↗</a>
+            {p.brand === "FishYourKicks" && (
+              <a href="/color-grading/">Color grading ↗</a>
+            )}
+          </div>
+        </div>
+      </div>
+      <h2>
+        {others.length === 1 ? "Drugi film" : "Więcej filmów"} dla {p.brand}
+      </h2>
+      <div className={"otherFilms" + (wide ? " horiz" : "")}>
+        {others.map((f) => (
+          <a key={f.id} href={f.url} {...external}>
+            <span className="poster">
+              <img loading="lazy" src={media[f.id]} alt={stillAlt(f)} />
+              <span className="play">
+                <Icon name="play" />
+              </span>
+            </span>
+            <span>{f.title} ↗</span>
+          </a>
+        ))}
+      </div>
+      <div className="nextCase">
+        <a href="/portfolio/">Całe portfolio</a>
+        <a href={"/" + next.slug + "/"}>
+          Dalej · {next.brand} <Icon />
+        </a>
+      </div>
+    </article>
   );
 }
 function Contact({ full }: { full: boolean }) {
   const [kind, choose] = useState("Rolki"),
     [description, describe] = useState("");
+  useEffect(() => {
+    if (full && new URLSearchParams(location.search).get("format") === "kolor")
+      choose("Color grading");
+  }, [full]);
   const msg = encodeURIComponent(
     "Cześć Kacper! Proszę o wycenę montażu. " +
       (full ? kind + " — " + description : ""),
@@ -492,7 +583,13 @@ function Contact({ full }: { full: boolean }) {
   return (
     <section className="wrap block contact">
       <div className="eyebrow">05 / Kontakt</div>
-      <h2>Porozmawiajmy o filmie</h2>
+      {full ? (
+        <h1>
+          Wycena montażu<i>.</i>
+        </h1>
+      ) : (
+        <h2>Porozmawiajmy o filmie</h2>
+      )}
       <p>
         Prześlij liczbę filmów, ich długość, ilość surowego materiału i termin.
         Jeśli masz przykład stylu, który lubisz, dołącz link. Na tej podstawie
@@ -531,7 +628,7 @@ function Contact({ full }: { full: boolean }) {
       )}
       <div className="actions">
         {!full && (
-          <a className="primary" href="#wycena">
+          <a className="primary" href="/wycena/">
             Wyceń projekt <Icon name="up" />
           </a>
         )}
@@ -549,10 +646,100 @@ function Contact({ full }: { full: boolean }) {
     </section>
   );
 }
+const slugs = [
+  "color-grading",
+  "montaz-rolek",
+  "montaz-filmow",
+  "reklamy-produktowe",
+  "motion-design",
+];
+const guides = [
+  [
+    "Montaż rolek, TikToków i Shorts",
+    "W rolce restauracji mogę otworzyć film detalem dania, a po chwili odsłonić całe wnętrze. W poradniku treningowym zaczynam od konkretnego ruchu. W obu formatach dobieram długość ujęć do tego, co widz ma zdążyć zauważyć na telefonie.",
+    "Jak przygotować serię rolek?",
+    "Podziel pliki według tematów. Przy każdej rolce zaznacz najważniejszą wypowiedź, podaj docelową długość i platformę. Jeśli publikujesz serię, możemy ustalić wspólny styl napisów już przy pierwszym filmie.",
+    [1, 13, 15],
+  ],
+  [
+    "Montaż filmów na YouTube",
+    "Przy vlogach OGLIFE z nagrań z całego dnia wybieram wątek, który prowadzi od pierwszej sceny do finału. Zostawiam czas na reakcje bohaterów, a dłuższe przejazdy i zmiany miejsca pokazuję w krótkich przebitkach.",
+    "Jak przekazać nagrania z kilku kamer?",
+    "Zachowaj osobne foldery dla każdej kamery i mikrofonu. Dołącz krótką listę scen, które muszą zostać w odcinku. Przy wycenie przyda się też łączny czas nagrań oraz planowana długość filmu.",
+    [7, 8, 9],
+  ],
+  [
+    "Reklamy produktowe",
+    "Przy zegarkach często o charakterze filmu decyduje jedno zbliżenie. Światło przesuwa się po tarczy, widać fakturę bransolety, a na końcu cały zegarek na nadgarstku. Rytm tych ujęć podkreślam dźwiękiem.",
+    "Które ujęcia warto przygotować?",
+    "Przyślij pełny widok produktu, detal wyróżniający dany model oraz ujęcie w użyciu. Dołącz nazwę modelu i dokładne brzmienie komunikatu, który ma zostać na ekranie.",
+    [2, 4, 10],
+  ],
+  [
+    "Motion design w reklamie",
+    "Przykładowy pomysł na otwarcie rolki restauracji zaczyna się od pytania „Gdzie dziś na kolację?”. Wyszukiwarka zmienia się w mapę, kamera zbliża się do pinezki, a zdjęcie lokalu płynnie przechodzi w nagranie wnętrza.",
+    "Co ustalamy przed animacją?",
+    "Zaczynamy od tekstu i kolejności scen. Przygotuj logo w formacie wektorowym, kolory marki i klip, do którego ma prowadzić animacja. Przy animacji aplikacji przydadzą się też zrzuty ekranów pokazujące kolejne kroki.",
+    [],
+  ],
+] as const;
+function Guide({ index }: { index: number }) {
+  const [name, intro, question, answer, ids] = guides[index - 1];
+  return (
+    <article className="wrap block guide">
+      <a className="eyebrow" href="/uslugi/">
+        ← Usługi
+      </a>
+      <h1>
+        {name}
+        <i>.</i>
+      </h1>
+      <p>{intro}</p>
+      <h2>{question}</h2>
+      <p>{answer}</p>
+      {ids.length > 0 && (
+        <>
+          <h2>Wybrane realizacje</h2>
+          <div className="samples">
+            {ids.map((n) => {
+              const f = films[n];
+              return (
+                <a key={f.id} href={f.url} {...external}>
+                  <img src={media[f.id]} alt={stillAlt(f)} />
+                  <strong>{f.name} ↗</strong>
+                  {f.title}
+                </a>
+              );
+            })}
+          </div>
+        </>
+      )}
+      <div className="workLinks">
+        {projects
+          .filter(
+            (p) =>
+              p.service === slugs[index] ||
+              (index === 3 && p.brand === "FishYourKicks"),
+          )
+          .map((p) => (
+            <a key={p.slug} href={"/" + p.slug + "/"}>
+              Montaż dla {p.brand} ↗
+            </a>
+          ))}
+      </div>
+      <div className="actions">
+        <a className="primary" href="/wycena/">
+          Wyceń projekt <Icon name="up" />
+        </a>
+        <a href="/portfolio/">Całe portfolio</a>
+      </div>
+    </article>
+  );
+}
+declare const pageSlug: string;
+
 function App() {
-  const [route, go] = useState(
-      typeof location === "undefined" ? "" : location.hash.slice(1),
-    ),
+  const [route] = useState(pageSlug),
     [light, toggle] = useState(() => {
       try {
         return localStorage.getItem("theme") === "light";
@@ -562,15 +749,19 @@ function App() {
     }),
     [menu, open] = useState(false),
     [scrolled, scroll] = useState(false);
-  const home = !nav.some(([key]) => key === route);
+  const home = !route;
+  const idx = slugs.indexOf(route);
+  const project = projects.find((p) => p.slug === route);
   useEffect(() => {
     function change() {
-      go(location.hash.slice(1));
+      const hash = location.hash.slice(1);
+      if (nav.some(([k]) => k === hash)) location.replace("/" + hash + "/");
       open(false);
     }
     function track() {
       scroll(scrollY > 50);
     }
+    change();
     window.addEventListener("hashchange", change);
     window.addEventListener("scroll", track);
     track();
@@ -594,7 +785,7 @@ function App() {
       { rootMargin: "0px 0px 50px 0px" },
     );
     document.querySelectorAll(".block").forEach((el) => ob.observe(el));
-    if (route === "prace")
+    if (home && location.hash === "#prace")
       document.getElementById("prace")?.scrollIntoView({
         behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
           ? "auto"
@@ -609,7 +800,7 @@ function App() {
         <div className="wrap top">
           <a
             className="logo"
-            href="#start"
+            href="/"
             onClick={() => {
               open(false);
               scrollTo(0, 0);
@@ -624,9 +815,15 @@ function App() {
             {nav.map(([key, label]) => (
               <a
                 key={key}
-                className={route === key ? "on" : ""}
+                className={
+                  route === key ||
+                  (project && key === "portfolio") ||
+                  (idx > 0 && key === "uslugi")
+                    ? "on"
+                    : ""
+                }
                 onClick={() => open(false)}
-                href={"#" + key}
+                href={"/" + key + "/"}
               >
                 {label}
               </a>
@@ -640,7 +837,7 @@ function App() {
             >
               <Icon name={light ? "moon" : "sun"} />
             </button>
-            <a className="primary" href="#wycena" onClick={() => open(false)}>
+            <a className="primary" href="/wycena/" onClick={() => open(false)}>
               Napisz do mnie <Icon name="up" />
             </a>
             <button
@@ -656,6 +853,9 @@ function App() {
       </header>
       <main key={home ? "home" : route} className={home ? "" : "sub"}>
         {home && <Hero />}
+        {project && <CasePage project={project} />}
+        {idx === 0 && <Grading />}
+        {idx > 0 && <Guide index={idx} />}
         {(home || route === "portfolio") && <Gallery all={!home} />}
         {(home || route === "uslugi") && <Services />}
         {(home || route === "o-mnie") && (
@@ -667,7 +867,7 @@ function App() {
         <Contact full={route === "wycena"} />
       </main>
       <footer className="wrap">
-        <a href="#start">© Kacper Antoniak</a>
+        <a href="/">© Kacper Antoniak</a>
         <a href="mailto:kacper.antoniak@poczta.fm">kacper.antoniak@poczta.fm</a>
         <a href="https://www.instagram.com/xkacper_antoniak/" {...external}>
           Instagram <Icon name="up" />
